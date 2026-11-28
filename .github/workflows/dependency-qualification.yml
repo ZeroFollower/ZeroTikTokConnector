@@ -1,0 +1,68 @@
+name: Dependency qualification
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, chore/update-http-websocket-dependencies]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-qualification:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Resolve lockfile
+        run: cargo +stable generate-lockfile
+      - name: Check every target including the CLI and examples
+        run: cargo +stable check --locked --all-targets --all-features
+      - name: Verify the HTTP and WebSocket dependency graph
+        shell: bash
+        run: |
+          cargo +stable tree --locked -d
+          cargo +stable metadata --locked --all-features --format-version 1 > dependency-metadata.json
+          python - <<'PY'
+          import json
+          import tomllib
+          with open("Cargo.toml", "rb") as f:
+              declared = tomllib.load(f)["dependencies"]
+          with open("dependency-metadata.json", encoding="utf-8") as f:
+              packages = json.load(f)["packages"]
+          for name in ("reqwest", "tokio-tungstenite"):
+              pin = declared[name]["version"]
+              if not pin.startswith("="):
+                  raise SystemExit(f"{name}: expected an exact manifest version, got {pin}")
+              target = pin[1:]
+              versions = {p["version"] for p in packages if p["name"] == name}
+              if versions != {target}:
+                  raise SystemExit(f"{name}: expected only {target}, resolved {sorted(versions)}")
+              print(f"{name}: {target}")
+          PY
+      - name: Run existing offline regression tests
+        run: cargo +stable test --locked --all-features --test api_parse_test --test profile_cache_test --test proxy_test --test client_offline_test
+      - name: Archive resolved dependency versions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-graph-${{ matrix.os }}
+          path: |
+            Cargo.lock
+            dependency-metadata.json
+          if-no-files-found: warn

@@ -4,6 +4,17 @@
 
 # piratetok-live-rs
 
+> **ZeroTikTokConnector fork** — maintained at [ZeroFollower/ZeroTikTokConnector](https://github.com/ZeroFollower/ZeroTikTokConnector) for ZeroCade. Original project: [PirateTok/live-rs](https://github.com/PirateTok/live-rs), copyright Zmole Cristian, 0BSD. The Cargo package and Rust crate names are unchanged. This fork is not a new crates.io publication.
+
+### Fork dependency qualification
+
+Initial upgrade targets: exact `reqwest = "=0.13.5"` and `tokio-tungstenite = "=0.30.0"`. This first stage preserves the upstream Native TLS backend and application logic. Rustls is a separate follow-up after the dependency upgrade passes its tests; do not assume the TLS migration is complete.
+
+For ZeroCade, consume the fork from Git only after reviewing the dependency qualification workflow and pinning the **tested commit SHA** in the consuming workspace. The upstream crates.io installation instructions below refer to the original published library, not the fork. Do not rely on a moving branch for a release.
+
+The upstream repository ignores `Cargo.lock`. CI generates a lockfile, validates the graph, compiles all targets with all features and runs existing offline regression tests on Linux and Windows. The resolved lockfile and dependency metadata are workflow artifacts; the ZeroCade workspace must commit its own Cargo.lock. Weekly Cargo and monthly CI action updates are proposed by Dependabot; each update requires review and tests, without automatic merge. This is a dependency-upgrade candidate until the checks pass; no live-platform testing is performed by CI. Use only authorized access and do not bypass platform restrictions.
+
+
 Connect to any TikTok Live stream and receive real-time events — chat, gifts, likes, joins, viewer counts, and 64 decoded event types. No signing server, no API keys, no authentication required.
 
 ```rust

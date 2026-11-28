@@ -1,5 +1,11 @@
 # Changelog
 
+## ZeroTikTokConnector — unreleased dependency upgrade
+
+- Pin Reqwest 0.13.5 and Tokio Tungstenite 0.30.0 in the fork manifest; preserve the existing Native TLS backend and crate name for this first qualification stage.
+- Point package repository metadata to this fork and disable crates.io publishing. Preserve upstream license and attribution.
+- Add Windows/Linux offline dependency qualification and Dependabot configuration. Rustls migration and consumption by ZeroCade remain pending successful qualification.
+
 ## 0.5.0
 
 ### Breaking
