@@ -24,6 +24,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal
       - name: Resolve lockfile
@@ -37,9 +40,16 @@ jobs:
           cargo +stable metadata --locked --all-features --format-version 1 > dependency-metadata.json
           python - <<'PY'
           import json
+          import tomllib
+          with open("Cargo.toml", "rb") as f:
+              declared = tomllib.load(f)["dependencies"]
           with open("dependency-metadata.json", encoding="utf-8") as f:
               packages = json.load(f)["packages"]
-          for name, target in {"reqwest": "0.13.5", "tokio-tungstenite": "0.30.0"}.items():
+          for name in ("reqwest", "tokio-tungstenite"):
+              pin = declared[name]["version"]
+              if not pin.startswith("="):
+                  raise SystemExit(f"{name}: expected an exact manifest version, got {pin}")
+              target = pin[1:]
               versions = {p["version"] for p in packages if p["name"] == name}
               if versions != {target}:
                   raise SystemExit(f"{name}: expected only {target}, resolved {sorted(versions)}")
