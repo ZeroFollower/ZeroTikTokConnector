@@ -4,7 +4,10 @@
 
 - Pin Reqwest 0.13.5 and Tokio Tungstenite 0.30.0 in the fork manifest; preserve the existing Native TLS backend and crate name for this first qualification stage.
 - Point package repository metadata to this fork and disable crates.io publishing. Preserve upstream license and attribution.
-- Add Windows/Linux offline dependency qualification and Dependabot configuration. Rustls migration and consumption by ZeroCade remain pending successful qualification.
+- Add Windows/Linux offline dependency qualification and Dependabot configuration.
+- Switch both HTTPS and WSS to Rustls: Reqwest `rustls` (AWS-LC-RS), Tokio-Tungstenite `rustls-tls-native-roots`; retain JSON, SOCKS, connect and handshake features.
+- Extend the dependency qualification gate to reject native TLS/OpenSSL implementation crates and verify a single Rustls 0.23 provider. No lockfile is checked into this library; CI generates and archives the resolved graph.
+- Qualification of the Rustls build, live TLS traffic and consumption by ZeroCade/ZeroBot remains pending. In particular, the LLVM-MinGW gnullvm target requires its own test.
 
 ## 0.5.0
 

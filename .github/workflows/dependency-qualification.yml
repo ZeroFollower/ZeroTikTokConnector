@@ -44,7 +44,8 @@ jobs:
           with open("Cargo.toml", "rb") as f:
               declared = tomllib.load(f)["dependencies"]
           with open("dependency-metadata.json", encoding="utf-8") as f:
-              packages = json.load(f)["packages"]
+              metadata = json.load(f)
+          packages = metadata["packages"]
           for name in ("reqwest", "tokio-tungstenite"):
               pin = declared[name]["version"]
               if not pin.startswith("="):
@@ -54,6 +55,18 @@ jobs:
               if versions != {target}:
                   raise SystemExit(f"{name}: expected only {target}, resolved {sorted(versions)}")
               print(f"{name}: {target}")
+          banned = {"native-tls", "tokio-native-tls", "hyper-tls", "openssl", "openssl-sys", "openssl-macros"}
+          found = sorted({p["name"] for p in packages} & banned)
+          if found:
+              raise SystemExit(f"Unexpected native TLS implementation crates: {found}")
+          rustls = [p for p in packages if p["name"] == "rustls"]
+          if len(rustls) != 1 or not rustls[0]["version"].startswith("0.23."):
+              raise SystemExit(f"Expected one Rustls 0.23 release, got {[p['version'] for p in rustls]}")
+          node = next(n for n in metadata["resolve"]["nodes"] if n["id"] == rustls[0]["id"])
+          features = set(node["features"])
+          if not features.intersection({"aws_lc_rs", "aws-lc-rs"}) or "ring" in features:
+              raise SystemExit(f"Expected AWS-LC-RS as sole Rustls provider, got {sorted(features)}")
+          print("Rustls:", rustls[0]["version"], sorted(features))
           PY
       - name: Run existing offline regression tests
         run: cargo +stable test --locked --all-features --test api_parse_test --test profile_cache_test --test proxy_test --test client_offline_test
