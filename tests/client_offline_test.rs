@@ -31,6 +31,7 @@ fn chat_frame() -> Vec<u8> {
         messages: vec![WebcastMessage {
             r#type: "WebcastChatMessage".into(),
             payload: chat.encode_to_vec(),
+            msg_id: 7_391_827_364_518_293_001,
             ..Default::default()
         }],
         ..Default::default()
@@ -112,7 +113,10 @@ async fn reconnect_lifecycle_against_local_fakes() {
     loop {
         match tokio::time::timeout(Duration::from_secs(20), stream.next_event()).await.expect("event within 20s") {
             Ok(TikTokLiveEvent::Connected { room_id }) => seen.push(format!("connected:{room_id}")),
-            Ok(TikTokLiveEvent::Chat(msg)) => seen.push(format!("chat:{}", msg.comment)),
+            Ok(TikTokLiveEvent::Chat(msg)) => {
+                assert_eq!(msg.common.as_ref().map(|common| common.msg_id), Some(7_391_827_364_518_293_001));
+                seen.push(format!("chat:{}", msg.comment));
+            }
             Ok(TikTokLiveEvent::Reconnecting { attempt, max_retries, delay_secs }) => seen.push(format!("reconnecting:{attempt}/{max_retries}:{delay_secs}s")),
             Ok(TikTokLiveEvent::Disconnected) => seen.push("disconnected".into()),
             Ok(other) => panic!("unexpected event {other:?}"),

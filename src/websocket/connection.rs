@@ -201,7 +201,8 @@ where
         }
     }
     for message in &response.messages {
-        for event in mapper::decode_message(&message.r#type, &message.payload) {
+        for mut event in mapper::decode_message(&message.r#type, &message.payload) {
+            inherit_message_id(&mut event, message.msg_id);
             match tx.send(event).await {
                 Ok(()) => {}
                 Err(e) => {
@@ -212,4 +213,25 @@ where
         }
     }
     Ok(())
+}
+
+/// Some live messages carry the identifier only on the outer WebcastMessage.
+/// Preserve the payload identity when present, including on derived events.
+fn inherit_message_id(event: &mut TikTokLiveEvent, id: i64) {
+    if id <= 0 {
+        return;
+    }
+    use TikTokLiveEvent::{Chat, Follow, Gift, Join, Like, Share};
+    let common = match event {
+        Chat(m) => &mut m.common,
+        Gift(m) => &mut m.common,
+        Like(m) => &mut m.common,
+        Follow(m) | Share(m) => &mut m.common,
+        Join(m) => &mut m.common,
+        _ => return,
+    };
+    let data = common.get_or_insert_with(Default::default);
+    if data.msg_id <= 0 {
+        data.msg_id = id;
+    }
 }
